@@ -1,0 +1,14 @@
+Attempting to perform the InitializeDefaultDrives operation on the 'FileSystem' provider failed.
+.pio/
+.vscode/
+__pycache__/
+slice-check/
+*.bin
+*.log
+*.yaml
+*.yml
+*.key
+.env*
+secrets*
+
+*.piobkp
