@@ -306,16 +306,25 @@ String encodeQuery(const char* s){
 }
 // Keep TLS reads bounded and avoid a socket call for each JSON character.
 struct Reader {
-    Stream& src;
+    WiFiClient& src;
     int remaining;
     uint8_t bytes[1024];
     size_t pos=0,used=0,total=0;
+    bool truncated=false;
     int read(){
         if(pos==used){
             if(!remaining)return -1;
-            size_t wanted=remaining<0 ? 1 : std::min(sizeof(bytes),size_t(remaining));
-            used=src.readBytes(bytes,wanted);
-            if(!used)return -1;
+            size_t wanted=remaining<0 ? sizeof(bytes) : std::min(sizeof(bytes),size_t(remaining));
+            unsigned started=millis();
+            for(;;){
+                int n=src.read(bytes,wanted);
+                if(n>0){used=size_t(n);break;}
+                if(!src.connected() || millis()-started>=12000){
+                    truncated=remaining>0;
+                    return -1;
+                }
+                delay(2);
+            }
             if(remaining>0)remaining-=used;
             pos=0;
         }
@@ -367,7 +376,8 @@ bool receivePlaces(Reader& input){
     serializeJson(result,transfer.results);
     return !result.overflowed();
 }
-bool download(){
+bool download(bool& truncated){
+    truncated=false;
     bool location=transfer.kind!=Request::Forecast;
     String url;
     if(location){
@@ -391,6 +401,7 @@ bool download(){
     if(location)return receivePlaces(input);
     Forecast& fresh=transfer.forecast;
     if(!readSeries(input,fresh)){
+        truncated=input.truncated;
         Serial.printf("MET invalid series at byte %u (HTTP length %d)\n",unsigned(input.total),http.getSize());
         return false;
     }
@@ -405,7 +416,14 @@ bool download(){
 void downloadTask(void*){
     for(;;){
         ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
-        transfer.ok=download();
+        bool truncated=false;
+        transfer.ok=download(truncated);
+        // Retry only incomplete transfers, never HTTP errors or invalid data.
+        for(int i=0;truncated && i<2;++i){
+            delay(2000u<<i);
+            Serial.println("MET retry after incomplete response");
+            transfer.ok=download(truncated);
+        }
         xSemaphoreGive(complete);
     }
 }
