@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Монитор микроклимата</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f6f5ee;color:#153832;font:16px/1.45 system-ui,sans-serif}
+main{max-width:530px;margin:auto;padding:16px 20px 36px}
+header,.pair,.heading,.option,.stats{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{flex-wrap:wrap;border-bottom:2px solid;font-weight:720;padding-bottom:13px;font-size:18px}
+svg{width:53px;height:30px}
+#connection{font-size:13px;overflow-wrap:anywhere;max-width:55%;font-weight:550}
+h1{font-size:32px;line-height:1.12;letter-spacing:-1px;margin:20px 0 5px}
+h2{font-size:20px;margin:0;letter-spacing:-.4px}
+small,p{display:block;color:#465e58;font-size:14px;margin:6px 0 10px}
+.stats{background:#173f39;color:white;padding:13px 15px;border-radius:12px;margin:16px 0 8px}
+.stats div{font-weight:650;font-size:clamp(18px,5.6vw,24px);font-variant-numeric:tabular-nums}
+.stats small{font-weight:450;margin:0;font-size:12px;color:#c1dfd5}
+.stats div:first-child{color:#ffcb88}
+section{padding:18px 0 8px;border-top:1px solid #b1c2ba;margin-top:18px}
+label{display:block;font-size:15px;font-weight:620;margin:12px 0 0}
+input,select,button{display:block;width:100%;font:inherit;font-weight:450;font-size:16px;border:1px solid #81978d;color:inherit;border-radius:8px;padding:11px;background:white;margin-top:5px;min-height:46px}
+button{color:white;background:#066653;font-weight:650;border:0;cursor:pointer;margin-top:16px}
+button:disabled{opacity:.55;cursor:default}
+.text{font-size:14px;background:none;color:#00634e;padding:4px 0;min-height:40px;width:auto;margin:0;text-decoration:underline;text-underline-offset:3px}
+.option{background:transparent;text-align:left;border-bottom:1px solid #c4d2cb;margin:0;color:inherit;border-radius:0;font-weight:540;padding:10px 6px}
+.option span{overflow-wrap:anywhere;white-space:pre-wrap}
+.option small{flex:none;font-size:12px;margin:0}
+.option[aria-pressed=true]{background:#dcece3;box-shadow:inset 3px 0 #086552}
+.option:hover{background:#e5eee7}
+#places button{display:block}
+#places small{margin-top:3px}
+:focus-visible{outline:3px solid #cb6225;outline-offset:2px}
+.pair{align-items:flex-end}.pair label:first-child{flex:1;min-width:0}.pair label:last-child{width:108px}
+#message{color:#973614;font-weight:550}
+#pin{letter-spacing:5px;font-size:22px}
+a{color:inherit}footer{font-size:12px;margin-top:24px;color:#475f5a}
+</style>
+<main>
+<header><div class="heading"><svg viewBox="0 0 56 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="18" cy="15" r="8" fill="#ffa65c"/><path d="M18 0v4M3 15h4M7 4l3 3M29 4l-3 3M0 29h43a7 7 0 0 0 0-14 11 11 0 0 0-21 4 6 6 0 0 0-6 10" fill="#f6f5ee"/></svg>Монитор микроклимата</div><span id="connection"></span></header>
+<noscript>Для настройки включите JavaScript в браузере.</noscript>
+<form id="login" hidden>
+<h1>Вход на станцию</h1>
+<p>Удерживайте вторую кнопку 5 секунд. На экране появится код входа.</p>
+<label>Код с экрана<input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code"></label>
+<button>Открыть</button></form>
+<form id="editor" hidden>
+<h1 id="current"></h1>
+<p id="point"></p>
+<p id="outside" hidden></p>
+<div class="stats"><div><small>CO₂, ppm</small><span id="ppm"></span></div><div><small>Температура</small><span id="temp"></span></div><div><small>Влажность</small><span id="rh"></span></div></div>
+<small id="fresh"></small>
+<section>
+<h2>Место прогноза</h2>
+<label>Источник
+<select name="mode" id="mode">
+<option value="keep">Оставить текущее место</option>
+<option value="address">Найти по адресу</option>
+<option value="coords">Вставить координаты</option>
+</select></label>
+<div id="lookup" hidden>
+<label>Город, улица или ориентир<input name="address" id="address" placeholder="Гринвич, Лондон" maxlength="80" autocomplete="off"></label>
+<small id="hint" role="status"></small>
+<div id="places"></div>
+<small>Адрес обрабатывает Photon. Можно указать ближайшее метро или площадь.</small>
+</div>
+<label id="coords" hidden>Широта, долгота<input name="pair" placeholder="51.4779, 0.0000" maxlength="45"></label>
+<div class="pair"><label>Место в прогнозе<input name="label" maxlength="12" pattern="[а-яА-ЯёЁa-zA-Z0-9. \-]{1,12}" required></label>
+<label>UTC, часы<input name="zone" type="number" step="1" min="-12" max="14" required></label></div>
+</section>
+<section>
+<div class="heading"><h2>Wi-Fi 2,4 ГГц</h2><button class="text" type="button" id="refresh">Обновить</button></div>
+<small id="scanState" role="status"></small>
+<div id="networks"></div>
+<div class="heading"><button class="text" id="manual" type="button">Скрытая сеть</button><button class="text" id="keep" type="button" hidden>Оставить сеть</button></div>
+<label id="nameField" hidden>Название сети<input name="ssid" autocomplete="off" maxlength="32"></label>
+<label id="password" hidden>Пароль Wi-Fi<input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="От 8 символов"></label>
+<small id="warning" hidden>По локальной сети пароль передаётся по HTTP. В недоверенной сети настройте Wi-Fi через точку AirDesk на станции.</small>
+</section>
+<button id="save">Сохранить</button>
+<small>Координаты для прогноза передаются в MET Norway.</small>
+</form>
+<p id="message" role="alert"></p>
+<section id="success" hidden><h2>Настройки сохранены</h2><p id="after"></p><button id="back" class="text">Вернуться к станции</button></section>
+<footer>Погода · <a href="https://www.met.no/">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Поиск · Photon, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),form=$('editor'),f=form.elements;
+let token='',info={},selected='',timer,serial=0,live=false,changing=false;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function call(route,params={}){
+ const res=await fetch('/'+route,{method:'POST',body:new URLSearchParams({...params,token}),cache:'no-store'});
+ if(res.status===403){token='';form.hidden=true;$('login').hidden=false;throw Error('Проверьте код на экране станции.')}
+ if(!res.ok)throw Error(await res.text());
+ return res.status===202 ? null : res.json();
+}
+function error(e){$('message').textContent=e instanceof TypeError?'Нет связи со станцией. Проверьте сеть и повторите.':e.message}
+function choice(title,detail,action){
+ const button=document.createElement('button');
+ button.type='button';button.className='option';
+ const name=document.createElement('span'),more=document.createElement('small');
+ name.textContent=title;more.textContent=detail;button.append(name,more);
+ button.onclick=()=>action(button);return button;
+}
+function wifi(value,manual){
+ changing=manual || !!value;
+ $('nameField').hidden=!manual;
+ $('password').hidden=$('warning').hidden=!changing;
+ $('keep').hidden=!info.hasWifi || !changing;
+ f.ssid.required=changing;
+ f.pass.required=changing;
+ f.ssid.value=value;f.pass.value='';
+ for(const b of $('networks').children)b.setAttribute('aria-pressed',String(!manual && b.firstChild.textContent===(value||info.ssid)));
+ if(manual)f.ssid.focus();
+}
+$('manual').onclick=()=>wifi('',true);
+$('keep').onclick=()=>wifi('',false);
+async function scan(){
+ $('refresh').disabled=true;
+ $('scanState').textContent='Ищем сети рядом со станцией…';
+ try{
+  let list=await call('scan',{start:1});
+  for(let n=0;!list && n<18;n++){await pause(600);list=await call('scan')}
+  if(!list)throw Error('Время поиска истекло.');
+  const seen=new Set();
+  $('networks').replaceChildren();
+  for(const entry of list.sort((a,b)=>b.rssi-a.rssi)){
+   if(!entry.name || seen.has(entry.name))continue;
+   seen.add(entry.name);
+   const current=info.online && entry.name===info.ssid;
+   const b=choice(entry.name,current?'Подключено':entry.rssi+' dBm',()=>wifi(entry.name,false));
+   b.setAttribute('aria-pressed',String(changing ? entry.name===f.ssid.value : current));
+   $('networks').append(b);
+  }
+  $('scanState').textContent=seen.size ? 'Выберите сеть из списка или введите её имя вручную.' : 'Сети не найдены. Можно ввести имя вручную.';
+ }catch(e){$('scanState').textContent='Поиск недоступен. Повторите или выберите «Скрытая сеть».'}
+ finally{$('refresh').disabled=false}
+}
+$('refresh').onclick=scan;
+function mode(){
+ const m=f.mode.value;
+ $('lookup').hidden=m!=='address';$('coords').hidden=m!=='coords';
+ f.address.required=m==='address';f.pair.required=m==='coords';
+ f.address.disabled=!f.address.required;f.pair.disabled=!f.pair.required;
+ live=info.ready;
+ search();
+}
+function search(){
+ clearTimeout(timer);
+ const seq=++serial,q=f.address.value.trim();
+ selected='';$('places').replaceChildren();
+ if(f.mode.value!=='address')return;
+ if(!live){$('hint').textContent='Без интернета поиск выполнится после подключения. Будет выбрано первое совпадение.';return}
+ $('hint').textContent=q.length<3?'Введите минимум три символа.':'Ищем…';
+ if(q.length<3)return;
+ timer=setTimeout(async()=>{
+  try{
+   let list=await call('search',{q});
+   for(let i=0;!list && i<40 && seq===serial;i++){
+    await pause(650);
+    if(seq!==serial)return;
+    list=await call('search',{q});
+   }
+   if(seq!==serial)return;
+   if(!list)throw Error('Поиск не завершён.');
+   $('hint').textContent=list.length?'Выберите точку прогноза.':'Ничего не найдено. Добавьте город.';
+   for(const p of list){
+    const pair=p.lat+', '+p.lon;
+    $('places').append(choice(p.title,pair,b=>{
+     selected=pair;
+     for(const el of $('places').children)el.setAttribute('aria-pressed',String(el===b));
+     $('hint').textContent='Выбрано: '+p.title;
+     const label=p.title.split(',')[0].replace(/[^а-яА-ЯёЁa-zA-Z0-9. -]/g,'').trim().slice(0,12);
+     if(label)f.label.value=label;
+     $('message').textContent='';
+    }));
+   }
+  }catch(e){if(seq===serial)$('hint').textContent='Поиск недоступен. Повторите или вставьте координаты.'}
+ },850);
+}
+f.mode.onchange=mode;f.address.oninput=search;
+async function status(initial){
+ const s=await call('status');
+ info=s;
+ $('connection').textContent=s.online?s.ssid:'Точка настройки';
+ $('current').textContent=s.label;
+ $('point').textContent=s.point+' · '+(s.forecast?'Прогноз получен':'Ждём прогноз');
+ $('outside').hidden=!s.forecast;
+ if(s.forecast)$('outside').textContent='На улице '+s.outside.toFixed(1)+' °C · Ветер '+s.wind.toFixed(1)+' м/с';
+ $('ppm').textContent=s.ppm||'—';
+ $('temp').textContent=s.temp==null?'—':s.temp.toFixed(1)+'°';
+ $('rh').textContent=s.rh==null?'—':Math.round(s.rh)+'%';
+ $('fresh').textContent='Данные станции · '+new Date().toLocaleTimeString('ru-RU');
+ if(initial){f.zone.value=s.zone;f.label.value=s.label;wifi('',false);mode()}
+ if(!initial && !live && s.ready && f.mode.value==='address')mode();
+}
+async function login(pin){
+ try{
+  if(!token)token=(await call('auth',{pin})).token;
+  await status(true);
+  try{sessionStorage.setItem('airdesk',token)}catch{}
+  $('message').textContent='';$('login').hidden=true;form.hidden=false;scan();
+ }catch(e){token='';$('login').hidden=false;if(pin)error(e)}
+}
+$('login').onsubmit=e=>{e.preventDefault();login($('pin').value)};
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(!changing && !info.hasWifi)return error(Error('Сначала выберите сеть Wi-Fi.'));
+ const args=Object.fromEntries(new FormData(form));
+ if(args.mode==='address' && live){
+  if(!selected)return error(Error('Выберите место из списка или вставьте координаты.'));
+  args.mode='coords';args.pair=selected;delete args.address;
+ }
+ $('save').disabled=true;
+ try{
+  await call('save',args);
+  $('message').textContent='';form.hidden=true;$('success').hidden=false;
+  $('after').textContent=changing?'Подключите телефон к выбранной сети. Новый адрес доступен по QR-коду на экране.':'Точка прогноза сохранена. Данные обновятся после связи с MET Norway.';
+  f.pass.value='';window.scrollTo(0,0);
+ }catch(e){error(e)}
+ finally{$('save').disabled=false}
+};
+$('back').onclick=()=>location.reload();
+setInterval(async()=>{if(!form.hidden && !document.hidden && !$('save').disabled){
+ try{await status(false)}catch{$('fresh').textContent='Связь потеряна · показаны последние данные'}
+}},10000);
+const pin=location.hash.slice(1);
+if(pin)history.replaceState(null,'',location.pathname);
+else try{token=sessionStorage.getItem('airdesk')||''}catch{}
+login(pin);
+</script>
+</html>
