@@ -26,7 +26,7 @@ def provision(path, device):
         usb.write(b"W")
         deadline = time.monotonic()+5
         while time.monotonic()<deadline:
-            if usb.readline().strip()==b"AIRDESK WIFI READY 97":
+            if usb.readline().strip() in (b"EPAPER WIFI READY 97", b"AIRDESK WIFI READY 97"):
                 break
         else:
             raise TimeoutError("no handshake")

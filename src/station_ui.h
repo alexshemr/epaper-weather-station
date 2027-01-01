@@ -220,7 +220,7 @@ inline void render(Canvas& c,const View& v){
     if(*v.key){
         header(c,v,"НАСТРОЙКА WI-FI");
         c.text(200,51,f16,C,true,"Подключись с телефона к сети");
-        c.text(200,82,f19,C,true,"AirDesk");
+        c.text(200,82,f19,C,true,"%s",stationName);
         c.text(200,123,f14,C,true,"Временный пароль");
         c.text(200,144,f30,C,true,"%s",v.key);
         c.text(200,200,f14,C,true,"Открой в браузере");

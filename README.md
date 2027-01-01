@@ -1,10 +1,10 @@
-# AirDesk
+# ePaper Weather Station
 
 English · [Русский](README.ru.md)
 
 An ESP32-S3 desk monitor with a 4.2″ e-paper display. It shows indoor CO₂, temperature, humidity, 24-hour history and a 7-day forecast.
 
-![AirDesk history screen](docs/graphs.png)
+![ePaper Weather Station history screen](docs/graphs.png)
 
 ## Parts
 
@@ -39,18 +39,33 @@ Print [the body](enclosure/B_body.3mf) and [the controls](enclosure/Controls.3mf
 3. Insert the graph key on the left and the weather key on the right. Fit the switches into bar 05. Route wires through the centre and screw the panel to the base from below.
 4. Mount the CA1235, SCD40 and DHT22 on floor 04 from left to right as viewed from the front. Keep the vents clear and screw the floor in place.
 
-## Flash and set up
+## Flash the firmware
 
-Use the **onboard USB-C port** for flashing and serial logs. With external power connected, use a USB data cable with VBUS disconnected to avoid joining two 5 V supplies.
+1. [Download the project ZIP](https://github.com/alexshemr/epaper-weather-station/archive/refs/heads/main.zip) and extract it.
+2. Install [Visual Studio Code](https://code.visualstudio.com/). Open **Extensions** (Ctrl+Shift+X on Windows), search for **PlatformIO IDE** by PlatformIO and click **Install**. Wait for setup to finish. Restart VS Code if prompted.
+3. Choose **File → Open Folder…** and select the extracted **epaper-weather-station-main** folder. You should see `platformio.ini` and `src` side by side in Explorer. If you see only another folder, open it one level deeper. The board and libraries are already configured.
+4. Power the station through the 2-pin socket. Connect the computer to the **USB-C port on the ESP32-S3**. With external power connected, use a data cable with the 5 V line (VBUS) disconnected to avoid joining two power sources.
+5. Click the **PlatformIO** alien icon on the left. Under **Project Tasks → station → General**, click **Upload**. The first run downloads the toolchain and libraries, builds the firmware and writes it to the board. **Build** alone only compiles it.
+6. Wait for **SUCCESS** in the terminal. If the screen stays unchanged, press **RESET** on the ESP32-S3. On first boot the display shows the ePaper Weather Station Wi-Fi password.
 
-Run these commands in the project folder with [PlatformIO](https://platformio.org/install).
+**Upload stuck at Connecting…?** Close Serial Monitor. Hold **BOOT**, press and release **RESET**, then release **BOOT**. Retry **Upload** and press **RESET** when it finishes. If no port appears, check that the cable carries data and is plugged into the board.
+
+<details>
+<summary>PlatformIO CLI and serial logs</summary>
+
+Run in the folder containing `platformio.ini`. The last command opens the serial monitor.
 
 ```sh
+pio device list
 pio run -e station -t upload
 pio device monitor -b 115200
 ```
 
-Join **AirDesk** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
+</details>
+
+## Wi-Fi setup
+
+Join **ePaper Weather Station** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
 
 | Action | Result |
 |---|---|

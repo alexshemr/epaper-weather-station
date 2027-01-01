@@ -86,7 +86,7 @@ void rotateAccess(){
     a.link(link,sizeof(link));
     esp_qrcode_config_t cfg={copyQr,4,ESP_QRCODE_ECC_MED};
     if(esp_qrcode_generate(&cfg,link)!=ESP_OK)Serial.println("QR unavailable, use IP");
-    Serial.printf("AirDesk http://%s:%d/\n",a.ip,stationPort);
+    Serial.printf("%s http://%s:%d/\n",stationName,a.ip,stationPort);
 }
 bool viaAP(){
     return state.key[0] && web.client().localIP()==WiFi.softAPIP() &&
@@ -250,7 +250,7 @@ void openPortal(){
     closePortal();
     WiFi.mode(WIFI_AP_STA);
     snprintf(state.key,sizeof(state.key),"%08lu",(unsigned long)(esp_random()%100000000));
-    if(!WiFi.softAP("AirDesk",state.key)){
+    if(!WiFi.softAP(stationName,state.key)){
         state.key[0]=0;
         Serial.println("AP start failed");
         return;
@@ -335,7 +335,7 @@ bool download(){
     http.useHTTP10(true);
     http.setConnectTimeout(8000);
     http.setTimeout(12000);
-    http.setUserAgent("AirEpaper/1.0 (ESP32-S3 weather station; manual location setup)");
+    http.setUserAgent("epaper-weather-station/1.0 (+https://github.com/alexshemr/epaper-weather-station)");
     if(!http.begin(tls,url))return false;
     int status=http.GET();
     Serial.printf("%s HTTPS %d\n",location?"Photon":"MET",status);
@@ -394,7 +394,7 @@ void weather(){
 } // namespace
 
 void networkTask(void*){
-    settings.begin("airdesk",false);
+    settings.begin("airdesk",false); // Keep the original NVS namespace for saved locations.
     Location p;
     if(settings.getBytesLength("place")==sizeof(p) && settings.getBytes("place",&p,sizeof(p))==sizeof(p)
        && !p.label[28] && !p.address[160] && validLabel(p.label) && p.offset>=-12 && p.offset<=14)

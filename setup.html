@@ -2,7 +2,7 @@
 <html lang="ru"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Монитор микроклимата</title>
+<title>ePaper Weather Station</title>
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#f6f5ee;color:#153832;font:16px/1.45 system-ui,sans-serif}
@@ -76,7 +76,7 @@ a{color:inherit}footer{font-size:12px;margin-top:24px;color:#475f5a}
 <div class="heading"><button class="text" id="manual" type="button">Скрытая сеть</button><button class="text" id="keep" type="button" hidden>Оставить сеть</button></div>
 <label id="nameField" hidden>Название сети<input name="ssid" autocomplete="off" maxlength="32"></label>
 <label id="password" hidden>Пароль Wi-Fi<input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="От 8 символов"></label>
-<small id="warning" hidden>По локальной сети пароль передаётся по HTTP. В недоверенной сети настройте Wi-Fi через точку AirDesk на станции.</small>
+<small id="warning" hidden>По локальной сети пароль передаётся по HTTP. В недоверенной сети настройте Wi-Fi через точку ePaper Weather Station на станции.</small>
 </section>
 <button id="save">Сохранить</button>
 <small>Координаты для прогноза передаются в MET Norway.</small>
@@ -199,7 +199,7 @@ async function login(pin){
  try{
   if(!token)token=(await call('auth',{pin})).token;
   await status(true);
-  try{sessionStorage.setItem('airdesk',token)}catch{}
+  try{sessionStorage.setItem('epaper-weather-station',token)}catch{}
   $('message').textContent='';$('login').hidden=true;form.hidden=false;scan();
  }catch(e){token='';$('login').hidden=false;if(pin)error(e)}
 }
@@ -227,7 +227,7 @@ setInterval(async()=>{if(!form.hidden && !document.hidden && !$('save').disabled
 }},10000);
 const pin=location.hash.slice(1);
 if(pin)history.replaceState(null,'',location.pathname);
-else try{token=sessionStorage.getItem('airdesk')||''}catch{}
+else try{token=sessionStorage.getItem('epaper-weather-station')||''}catch{}
 login(pin);
 </script>
 </html>

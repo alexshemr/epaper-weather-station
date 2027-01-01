@@ -1,6 +1,6 @@
 #pragma once
 #include <Arduino.h>
-#ifdef AIRDESK_STATION
+#ifdef EPAPER_WEATHER_STATION
 #include "station_model.h"
 #include "location.h"
 #include "access.h"
@@ -9,13 +9,13 @@ extern QueueHandle_t roomUpdates;
 #endif
 
 struct Network {
-#ifdef AIRDESK_STATION
+#ifdef EPAPER_WEATHER_STATION
     bool connected=false,locationError=false;
     Location place;
     Access access;
 #endif
     char wifi[32] = "WiFi starting";
-    char met[32] = "MET AirDesk: waiting";
+    char met[32] = "MET: waiting";
     char key[12] = "";
 };
 

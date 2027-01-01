@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="884" viewBox="0 0 960 884">
 <rect width="960" height="884" fill="#f3f7fa"/>
 <g font-family="Arial, sans-serif" font-size="18" fill="#15354b">
-<text x="32" y="39" font-size="26" font-weight="bold">AirDesk  /  ESP32-S3 Super Mini</text>
+<text x="32" y="39" font-size="26" font-weight="bold">ePaper Weather Station  /  ESP32-S3 Super Mini</text>
 <g fill="white" stroke="#afc7d7">
 <rect x="32" y="72" width="182" height="122" rx="12"/>
 <rect x="349" y="60" width="237" height="68" rx="12"/>

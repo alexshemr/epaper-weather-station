@@ -11,7 +11,7 @@ for f in files:
     assert m.is_volume and len(m.split(only_watertight=False))==1, f
     assert abs(m.bounds[0,2])<0.001 and max(m.extents)<180, f
     assert m.area_faces[m.triangles[:,:,2].max(axis=1)<0.001].sum()>20, f
-scene=t.load(root/'AirDesk.glb')
+scene=t.load(root/'epaper-weather-station.glb')
 assert np.allclose(scene.extents,[.100,.110*np.cos(np.deg2rad(13)),.074],atol=.00005)
 for a,b in combinations(scene.dump(),2):
     if (np.minimum(a.bounds[1],b.bounds[1])-np.maximum(a.bounds[0],b.bounds[0])>0.00001).all():

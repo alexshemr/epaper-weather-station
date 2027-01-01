@@ -139,7 +139,7 @@ void sensorTask(void*){
 void receiveWifi(){
     Credentials input{};
     static_assert(sizeof(input)==97,"USB setup packet size");
-    Serial.println("AIRDESK WIFI READY 97");
+    Serial.println("EPAPER WIFI READY 97");
     Serial.setTimeout(3000);
     if(Serial.readBytes(reinterpret_cast<char*>(&input),sizeof(input))==sizeof(input)
        && input.ssid[0] && !input.ssid[32] && !input.password[63] && strlen(input.password)>=8)
@@ -201,7 +201,7 @@ void draw(bool full){
     xTaskNotify(displayHandle,full?3:1,eSetBits);
 }
 void report(){
-    Serial.printf("AIRDESK up=%us heap=%u min=%u ppm=%d temp10=%d rh10=%d wifi=%d points=%d history=%d BUSY=%d\n",
+    Serial.printf("ePaper Weather Station up=%us heap=%u min=%u ppm=%d temp10=%d rh10=%d wifi=%d points=%d history=%d BUSY=%d\n",
         millis()/1000,ESP.getFreeHeap(),ESP.getMinFreeHeap(),view.air.ppm,view.air.temp,view.air.rh,
         view.online,view.forecast.count,view.history.count,digitalRead(busy));
 }

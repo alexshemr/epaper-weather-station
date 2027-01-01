@@ -1,6 +1,9 @@
 #pragma once
 #include <stdint.h>
 
+constexpr char stationName[] = "ePaper Weather Station";
+static_assert(sizeof(stationName) <= 33, "Wi-Fi SSID exceeds 32 bytes");
+
 enum Page { Home, Graphs, Weather };
 struct Navigation {
     Page page=Home;

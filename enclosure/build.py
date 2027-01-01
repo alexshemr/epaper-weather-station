@@ -1,4 +1,4 @@
-"""AirDesk B.07. Coordinates in mm. X right, Y rear, Z up.
+"""ePaper Weather Station B.07. Coordinates in mm. X right, Y rear, Z up.
 Panel parts use X, depth normal to panel, distance up its face.
 Run python build.py, then python check.py.
 """
@@ -269,7 +269,7 @@ for name,solid in parts.items():
     scene.add_geometry(m,geom_name=name)
 scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
 scene.apply_scale(.001)
-scene.export(OUT/'AirDesk.glb')
+scene.export(OUT/'epaper-weather-station.glb')
 
 # Portable 3MF using only the core specification, no printer-specific G-code.
 import zipfile
