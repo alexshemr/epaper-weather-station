@@ -37,6 +37,7 @@ enum class Request { Forecast, Resolve, Search };
 // Only the worker touches transfer between notification and completion.
 struct Transfer {
     Request kind;
+    Language language;
     Location place;
     Forecast forecast;
     String query,results;
@@ -50,6 +51,7 @@ String lastQuery,lastResults;
 Forecast publishedForecast;
 bool ready(){return state.connected && time(nullptr)>1700000000;}
 void submit(Request kind,const String& query=""){
+    transfer.language=state.language;
     transfer.kind=kind;
     transfer.place=state.place;
     transfer.query=query;
@@ -101,17 +103,17 @@ void json(JsonDocument& doc){
 }
 bool authorized(){
     if(token.length() && web.arg("token")==token)return true;
-    reply(403,"Нужен код с экрана");
+    reply(403,Text{state.language}("Нужен код с экрана","Enter the code on the display"));
     return false;
 }
 void auth(){
     static unsigned failed=0;
     if(!viaAP()){
         if(failed && millis()-failed<1500 && web.arg("pin").length())
-            return reply(429,"Повторите через две секунды.");
+            return reply(429,Text{state.language}("Повторите через две секунды.","Try again in two seconds."));
         if(!state.connected || !state.access.pin[0] || web.arg("pin")!=state.access.pin){
             if(web.arg("pin").length())failed=millis();
-            return reply(403,"Нужен код с экрана");
+            return reply(403,Text{state.language}("Нужен код с экрана","Enter the code on the display"));
         }
         failed=0;
     }
@@ -124,6 +126,30 @@ void form(){
     web.sendHeader("X-Frame-Options","DENY");
     web.sendHeader("Content-Security-Policy","default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
     web.send_P(200,"text/html; charset=utf-8",setupHtml);
+}
+bool defaultPlace=true;
+void applyLanguage(Language lang){
+    state.language=lang;
+    if(defaultPlace)strcpy(state.place.label,Text{lang}("Гринвич","Greenwich"));
+}
+bool setLanguage(Language lang){
+    if(lang==state.language)return true;
+    if(settings.putUChar("language",uint8_t(lang))!=1)return false;
+    applyLanguage(lang);
+    lastQuery="";
+    return true;
+}
+void language(){
+    if(web.method()==HTTP_POST){
+        if(!authorized())return;
+        String code=web.arg("language");
+        if(code!="en" && code!="ru")return reply(400,"en / ru");
+        if(!setLanguage(code=="ru"?Language::Russian:Language::English))
+            return reply(500,Text{state.language}("Ошибка сохранения","Could not save language"));
+    }
+    JsonDocument doc;
+    doc["language"]=state.language==Language::Russian?"ru":"en";
+    json(doc);
 }
 void status(){
     if(!authorized())return;
@@ -143,7 +169,7 @@ void status(){
         doc["outside"]=current->temp/10.;
         doc["wind"]=current->wind/10.;
     }
-    if(p.pending)doc["point"]=state.locationError?"место не найдено":"ожидает поиска";
+    if(p.pending)doc["point"]=state.locationError?Text{state.language}("место не найдено","Location not found"):Text{state.language}("ожидает поиска","Search pending");
     else doc["point"]=String(p.lat/10000.,4)+", "+String(p.lon/10000.,4);
     Sample sample;
     if(xQueuePeek(roomUpdates,&sample,0)){
@@ -165,7 +191,7 @@ void scan(){
         n=WiFi.scanNetworks(true,false,false,180);
     }
     if(n==WIFI_SCAN_RUNNING)return reply(202,"");
-    if(n<0)return reply(503,"Поиск Wi-Fi недоступен");
+    if(n<0)return reply(503,Text{state.language}("Поиск Wi-Fi недоступен","Wi-Fi scan unavailable"));
     JsonDocument doc;
     auto list=doc.to<JsonArray>();
     for(int i=0;i<n && i<64;++i){
@@ -181,10 +207,10 @@ void search(){
     if(!authorized())return;
     String q=web.arg("q");
     q.trim();
-    if(q.length()<3 || q.length()>160)return reply(400,"Проверьте запрос");
-    if(!ready())return reply(503,"Нет интернета или времени");
+    if(q.length()<3 || q.length()>160)return reply(400,Text{state.language}("Проверьте запрос","Check your search"));
+    if(!ready())return reply(503,Text{state.language}("Нет интернета или времени","Waiting for internet or time sync"));
     if(q==lastQuery && millis()-lastSearch<30000){
-        if(!lastResults.length())return reply(503,"Сервис недоступен");
+        if(!lastResults.length())return reply(503,Text{state.language}("Сервис недоступен","Service unavailable"));
         web.sendHeader("Cache-Control","no-store");
         return web.send(200,"application/json",lastResults);
     }
@@ -220,10 +246,10 @@ void saveForm(){
     String ssid=web.arg("ssid"),pw=web.arg("pass");
     if(ssid.length()>32 || (!ssid.length() && (!hasWifi || pw.length())) ||
        (ssid.length() && (pw.length()<8 || pw.length()>63)))
-        return reply(400,"Проверьте название сети и пароль. Вернитесь назад.");
+        return reply(400,Text{state.language}("Проверьте название сети и пароль. Вернитесь назад.","Check the Wi-Fi name and password."));
     Location p=state.place;
-    if(!parseForm(p))return reply(400,"Проверьте адрес, подпись, часовой пояс и координаты. Вернитесь назад.");
-    if(!store(p))return reply(500,"Не удалось записать настройки.");
+    if(!parseForm(p))return reply(400,Text{state.language}("Проверьте адрес, подпись, часовой пояс и координаты. Вернитесь назад.","Check location, display title, time zone and coordinates."));
+    if(!store(p))return reply(500,Text{state.language}("Не удалось записать настройки.","Could not save settings."));
     if(!sameForecastPoint(p,state.place)){
         publishedForecast.count=0;
         publishedForecast.fetched=0;
@@ -231,6 +257,7 @@ void saveForm(){
         lastAttempt=0;
     }
     state.place=p;
+    defaultPlace=false;
     state.locationError=lookedUp=false;
     ssid.toCharArray(submitted.ssid,sizeof(submitted.ssid));
     pw.toCharArray(submitted.password,sizeof(submitted.password));
@@ -277,13 +304,33 @@ String encodeQuery(const char* s){
     }
     return out;
 }
+// Keep TLS reads bounded and avoid a socket call for each JSON character.
 struct Reader {
     Stream& src;
+    int remaining;
+    uint8_t bytes[1024];
+    size_t pos=0,used=0,total=0;
     int read(){
-        uint8_t c;
-        return src.readBytes(&c,1)==1 ? c : -1;
+        if(pos==used){
+            if(!remaining)return -1;
+            size_t wanted=remaining<0 ? 1 : std::min(sizeof(bytes),size_t(remaining));
+            used=src.readBytes(bytes,wanted);
+            if(!used)return -1;
+            if(remaining>0)remaining-=used;
+            pos=0;
+        }
+        ++total;
+        return bytes[pos++];
     }
-    size_t readBytes(char* dst,size_t n){return src.readBytes(dst,n);}
+    size_t readBytes(char* dst,size_t n){
+        size_t count=0;
+        while(count<n){
+            int c=read();
+            if(c<0)break;
+            dst[count++]=char(c);
+        }
+        return count;
+    }
 };
 
 bool receivePlaces(Reader& input){
@@ -312,7 +359,7 @@ bool receivePlaces(Reader& input){
             title+=part;
         }
         JsonObject candidate=list.add<JsonObject>();
-        candidate["title"]=title.length()?title:String("Точка");
+        candidate["title"]=title.length()?title:String(Text{transfer.language}("Точка","Location"));
         candidate["lat"]=p.lat/10000.;
         candidate["lon"]=p.lon/10000.;
     }
@@ -340,12 +387,20 @@ bool download(){
     int status=http.GET();
     Serial.printf("%s HTTPS %d\n",location?"Photon":"MET",status);
     if(status!=200 && status!=203)return false;
-    Reader input{http.getStream()};
+    Reader input{http.getStream(),http.getSize()};
     if(location)return receivePlaces(input);
     Forecast& fresh=transfer.forecast;
-    if(!readSeries(input,fresh))return false;
+    if(!readSeries(input,fresh)){
+        Serial.printf("MET invalid series at byte %u (HTTP length %d)\n",unsigned(input.total),http.getSize());
+        return false;
+    }
     fresh.fetched=time(nullptr);
-    return fresh.at(fresh.fetched/3600)!=nullptr;
+    if(!fresh.at(fresh.fetched/3600)){
+        Serial.printf("MET no current data: first=%d last=%d now=%d\n",
+            fresh.points[0].hour,fresh.points[fresh.count-1].hour,int(fresh.fetched/3600));
+        return false;
+    }
+    return true;
 }
 void downloadTask(void*){
     for(;;){
@@ -395,10 +450,26 @@ void weather(){
 
 void networkTask(void*){
     settings.begin("airdesk",false); // Keep the original NVS namespace for saved locations.
-    Location p;
-    if(settings.getBytesLength("place")==sizeof(p) && settings.getBytes("place",&p,sizeof(p))==sizeof(p)
-       && !p.label[28] && !p.address[160] && validLabel(p.label) && p.offset>=-12 && p.offset<=14)
+    auto loadPlace=[](Preferences& source){
+        Location p;
+        if(source.getBytesLength("place")!=sizeof(p) || source.getBytes("place",&p,sizeof(p))!=sizeof(p)
+           || p.label[28] || p.address[160] || !validLabel(p.label) || p.offset < -12 || p.offset>14)return false;
         state.place=p;
+        return true;
+    };
+    defaultPlace=!loadPlace(settings);
+    if(defaultPlace){
+        Preferences legacy;
+        if(legacy.begin("sokol",true) && loadPlace(legacy)){
+            defaultPlace=false;
+            store(state.place);
+        }
+    }
+    uint8_t lang=settings.getUChar("language",0);
+    if(lang==uint8_t(Language::English) || lang==uint8_t(Language::Russian)){
+        applyLanguage(Language(lang));
+    }
+    xQueueOverwrite(networkUpdates,&state);
     complete=xSemaphoreCreateBinary();
     if(!complete || xTaskCreate(downloadTask,"https",14336,nullptr,1,&worker)!=pdPASS){
         Serial.println("Cannot allocate HTTPS task");
@@ -406,6 +477,8 @@ void networkTask(void*){
         return;
     }
     web.on("/",HTTP_GET,form);
+    web.on("/language",HTTP_GET,language);
+    web.on("/language",HTTP_POST,language);
     web.on("/auth",HTTP_POST,auth);
     web.on("/scan",HTTP_POST,scan);
     web.on("/status",HTTP_POST,status);
@@ -429,6 +502,12 @@ void networkTask(void*){
     for(;;){
         finishDownload();
         unsigned request=ulTaskNotifyTake(pdTRUE,0);
+        Language choice=requestedLanguage(request);
+        if(choice!=Language::Unset){
+            if(state.language==Language::Unset && !setLanguage(choice))
+                Serial.println("Language save failed");
+            request=0;
+        }
         if(request==2){
             closePortal();
             esp_wifi_set_storage(WIFI_STORAGE_FLASH);
@@ -437,7 +516,8 @@ void networkTask(void*){
             state.connected=false;
             rotateAccess();
         }
-        if(request || (!offered && WiFi.status()!=WL_CONNECTED && (!hasWifi || millis()-connecting>20000))){
+        bool needsSetup=!offered && WiFi.status()!=WL_CONNECTED && (!hasWifi || millis()-connecting>20000);
+        if(state.language!=Language::Unset && (request || needsSetup)){
             openPortal();
             offered=true;
         }

@@ -3,6 +3,7 @@
 #ifdef EPAPER_WEATHER_STATION
 #include "station_model.h"
 #include "location.h"
+#include "language.h"
 #include "access.h"
 extern QueueHandle_t forecasts;
 extern QueueHandle_t roomUpdates;
@@ -11,6 +12,7 @@ extern QueueHandle_t roomUpdates;
 struct Network {
 #ifdef EPAPER_WEATHER_STATION
     bool connected=false,locationError=false;
+    Language language=Language::Unset;
     Location place;
     Access access;
 #endif

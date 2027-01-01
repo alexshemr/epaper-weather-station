@@ -10,7 +10,7 @@ void save(const char* name,View& v){
     Canvas c;
     render(c,v);
     char path[80];
-    snprintf(path,sizeof(path),".pio/%s.pbm",name);
+    snprintf(path,sizeof(path),".pio/%s%s.pbm",v.language==Language::English?"en-":"",name);
     FILE* out=fopen(path,"wb");
     assert(out);
     fprintf(out,"P4\n400 300\n");
@@ -18,8 +18,10 @@ void save(const char* name,View& v){
     fclose(out);
     assert(!c.clipped);
 }
-int main(){
+void screens(Language language){
     View v;
+    v.language=language;
+    if(language==Language::English)strcpy(v.label,"Greenwich");
     save("offline",v);
     Source s{fopen(".pio/met.json","rb")};
     assert(s.file && readSeries(s,v.forecast));
@@ -68,4 +70,16 @@ int main(){
     auto r=changedRows(a,b);
     assert(r.y==10 && r.height==25 && 300-r.y-r.height==265);
     puts("screens OK");
+}
+
+int main(){
+    View v;
+    save("choose",v);
+    assert(languageForKey(0)==Language::English);
+    assert(languageForKey(1)==Language::Russian);
+    assert(requestedLanguage(1)==Language::Unset && requestedLanguage(2)==Language::Unset);
+    assert(requestedLanguage(languageRequest(Language::English))==Language::English);
+    assert(requestedLanguage(languageRequest(Language::Russian))==Language::Russian);
+    screens(Language::Russian);
+    screens(Language::English);
 }

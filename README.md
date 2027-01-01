@@ -1,10 +1,10 @@
 # ePaper Weather Station
 
-English · [Русский](README.ru.md)
+English · [Russian](README.ru.md)
 
 An ESP32-S3 desk monitor with a 4.2″ e-paper display. It shows indoor CO₂, temperature, humidity, 24-hour history and a 7-day forecast.
 
-![ePaper Weather Station history screen](docs/graphs.png)
+![ePaper Weather Station history screen](docs/graphs-en.png)
 
 ## Parts
 
@@ -48,7 +48,7 @@ Open [epaper-weather-station.3mf](enclosure/epaper-weather-station.3mf) **as a p
 3. Choose **File → Open Folder…** and select the extracted **epaper-weather-station-main** folder. You should see `platformio.ini` and `src` side by side in Explorer. If you see only another folder, open it one level deeper. The board and libraries are already configured.
 4. Power the station through the 2-pin socket. Connect the computer to the **USB-C port on the ESP32-S3**. With external power connected, use a data cable with the 5 V line (VBUS) disconnected to avoid joining two power sources.
 5. Click the **PlatformIO** alien icon on the left. Under **Project Tasks → station → General**, click **Upload**. The first run downloads the toolchain and libraries, builds the firmware and writes it to the board. **Build** alone only compiles it.
-6. Wait for **SUCCESS** in the terminal. If the screen stays unchanged, press **RESET** on the ESP32-S3. On first boot the display shows the ePaper Weather Station Wi-Fi password.
+6. Wait for **SUCCESS** in the terminal. If the screen stays unchanged, press **RESET** on the ESP32-S3. On first boot, press the **left button for English** or the **right button for Russian**. The station remembers your choice after power loss and Wi-Fi resets. If Wi-Fi is already configured, the station will reconnect.
 
 **Upload stuck at Connecting…?** Close Serial Monitor. Hold **BOOT**, press and release **RESET**, then release **BOOT**. Retry **Upload** and press **RESET** when it finishes. If no port appears, check that the cable carries data and is plugged into the board.
 
@@ -67,14 +67,15 @@ pio device monitor -b 115200
 
 ## Wi-Fi settings and controls
 
-Join **ePaper Weather Station** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
+If no network is configured, join **ePaper Weather Station** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
 
 **Open the web panel at any time.** Connect your phone to the same Wi-Fi network as the station. Hold the right button for 5 seconds. Scan the QR code or open the displayed IP address in a browser and enter the 8-digit code.
 
-- **Change the display title only.** Select “Оставить текущее место” (keep current location) and edit “Место в прогнозе” (display title, up to 12 characters).
-- **Change the forecast location.** Under “Источник” (source), search by address or enter coordinates. Check the title and UTC offset.
+- **Change the language.** Choose **English** or **Russian** in the **Language** menu. The display and web panel update immediately. Your custom location name stays as entered.
+- **Change the display title only.** Select **Keep current location** and edit **Display title** (up to 12 characters).
+- **Change the forecast location.** Under **Source**, search by address or enter coordinates. Check the title and UTC offset.
 
-Tap **Сохранить** (Save). Your Wi-Fi settings stay unchanged.
+For title or location changes, tap **Save**. Your Wi-Fi settings stay unchanged.
 
 | Action | Result |
 |---|---|

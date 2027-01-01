@@ -154,6 +154,17 @@ bool buttons(unsigned now){
     static bool combined=false,requested=false;
     static bool placeOpened=false;
     bool dirty=false;
+    if(view.language==Language::Unset){
+        for(int i=0;i<2;++i){
+            bool down=keys[i].down;
+            keys[i].update(!digitalRead(i+1),now);
+            if(down && !keys[i].down && !keys[1-i].down && !combined)
+                xTaskNotify(networkHandle,languageRequest(languageForKey(i)),eSetValueWithOverwrite);
+        }
+        if(keys[0].down && keys[1].down)combined=true;
+        if(!keys[0].down && !keys[1].down)combined=false;
+        return false;
+    }
     for(int i=0;i<2;i++){
         bool down=keys[i].down;
         Event e=keys[i].update(!digitalRead(i+1),now);
@@ -201,9 +212,9 @@ void draw(bool full){
     xTaskNotify(displayHandle,full?3:1,eSetBits);
 }
 void report(){
-    Serial.printf("ePaper Weather Station up=%us heap=%u min=%u ppm=%d temp10=%d rh10=%d wifi=%d points=%d history=%d BUSY=%d\n",
+    Serial.printf("ePaper Weather Station up=%us heap=%u min=%u ppm=%d temp10=%d rh10=%d wifi=%d points=%d history=%d BUSY=%d lang=%u\n",
         millis()/1000,ESP.getFreeHeap(),ESP.getMinFreeHeap(),view.air.ppm,view.air.temp,view.air.rh,
-        view.online,view.forecast.count,view.history.count,digitalRead(busy));
+        view.online,view.forecast.count,view.history.count,digitalRead(busy),unsigned(view.language));
 }
 } // namespace
 
@@ -235,9 +246,12 @@ void loop(){
     if(cmd=='W'){receiveWifi();return;}
     if(cmd=='w') xTaskNotify(networkHandle,1,eSetValueWithOverwrite);
     if(cmd=='i' || now-reported>=30000){report();reported=now;}
+    bool languageChanged=false;
     Network net;
     if(xQueueReceive(networkUpdates,&net,0)){
-        dirty |= view.online!=net.connected || strcmp(net.key,view.key)!=0 ||
+        languageChanged=view.language!=net.language;
+        view.language=net.language;
+        dirty |= languageChanged || view.online!=net.connected || strcmp(net.key,view.key)!=0 ||
                  view.offset!=net.place.offset || strcmp(view.label,net.place.label)!=0 ||
                  view.locationError!=net.locationError;
         if(view.key[0] && !net.key[0])view.nav.home();
@@ -272,7 +286,7 @@ void loop(){
         dirty=true;
     }
     if(first || dirty || cmd=='f' || now-drawn>=15000){
-        draw(cmd=='f');
+        draw(languageChanged || cmd=='f');
         first=false;
         drawn=now;
     }

@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
   const page=await browser.newPage({viewport:{width:375,height:800}});
   const html=fs.readFileSync('setup.html','utf8');
   page.setDefaultTimeout(3000);
-  let ap=false,saved,scans=0,searches=0,fixtureName='Cafe <img>';
+  let language='ru',ap=false,saved,scans=0,searches=0,fixtureName='Cafe <img>';
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   await page.route('http://192.0.2.123/**',route=>{
@@ -15,8 +15,10 @@ const assert=require('node:assert/strict');
    if(path==='/')return route.fulfill({contentType:'text/html; charset=utf-8',body:html});
    const args=new URLSearchParams(request.postData());
    const send=(obj,status=200)=>route.fulfill({json:obj,status});
+   if(path==='/language' && request.method()==='GET')return send({language});
    if(path==='/auth')return ap || args.get('pin')==='12345678'?send({token:'test'}):send({},403);
    assert.equal(args.get('token'),'test');
+   if(path==='/language'){language=args.get('language');return send({language})}
    if(path==='/status')return send({online:!ap,hasWifi:!ap,ssid:ap?'':'DemoNet',label:'Гринвич',point:'51.4779, 0.0000',zone:0,ready:!ap,ppm:832,temp:23.1,rh:42,forecast:!ap,outside:1.3,wind:4.8});
    if(path==='/scan'){
     if(!scans++)return send({},202);
@@ -39,6 +41,17 @@ const assert=require('node:assert/strict');
   assert.equal(await page.locator('#networks button').count(),3);
   assert.match(await page.locator('#networks button').first().textContent(),/DemoNet/);
   assert(!await page.locator('#networks img').count());
+  await page.selectOption('#language','en');
+  await page.waitForSelector('html[lang=en] #save span:text-is("Save")');
+  assert.equal(await page.inputValue('[name=label]'),'Гринвич');
+  await page.waitForSelector('#refresh:enabled');
+  await page.screenshot({path:'.pio/en-mobile.png',fullPage:true});
+  await page.reload();
+  await page.waitForSelector('html[lang=en] #editor');
+  assert.equal(await page.textContent('#save'),'Save');
+  await page.selectOption('#language','ru');
+  await page.waitForSelector('html[lang=ru] #save span:text-is("Сохранить")');
+  await page.waitForSelector('#refresh:enabled');
   fixtureName='Cafe';
   await page.click('#refresh');
   await page.getByText('Cafe',{exact:true}).waitFor();

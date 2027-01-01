@@ -33,69 +33,103 @@ button:disabled{opacity:.55;cursor:default}
 #places small{margin-top:3px}
 :focus-visible{outline:3px solid #cb6225;outline-offset:2px}
 .pair{align-items:flex-end}.pair label:first-child{flex:1;min-width:0}.pair label:last-child{width:108px}
+.locale{display:flex;align-items:center;justify-content:space-between}
+.locale select{width:auto;margin:0}
 #message{color:#973614;font-weight:550}
 #pin{letter-spacing:5px;font-size:22px}
 a{color:inherit}footer{font-size:12px;margin-top:24px;color:#475f5a}
 </style>
-<main>
-<header><div class="heading"><svg viewBox="0 0 56 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="18" cy="15" r="8" fill="#ffa65c"/><path d="M18 0v4M3 15h4M7 4l3 3M29 4l-3 3M0 29h43a7 7 0 0 0 0-14 11 11 0 0 0-21 4 6 6 0 0 0-6 10" fill="#f6f5ee"/></svg>Монитор микроклимата</div><span id="connection"></span></header>
-<noscript>Для настройки включите JavaScript в браузере.</noscript>
+<main hidden>
+<header><div class="heading"><svg viewBox="0 0 56 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="18" cy="15" r="8" fill="#ffa65c"/><path d="M18 0v4M3 15h4M7 4l3 3M29 4l-3 3M0 29h43a7 7 0 0 0 0-14 11 11 0 0 0-21 4 6 6 0 0 0-6 10" fill="#f6f5ee"/></svg><span data-en="Indoor climate monitor">Монитор микроклимата</span></div><span id="connection"></span></header>
+<noscript><style>main[hidden]{display:block!important}</style>Enable JavaScript to set up the station. / Для настройки включите JavaScript в браузере.</noscript>
 <form id="login" hidden>
-<h1>Вход на станцию</h1>
-<p>Удерживайте вторую кнопку 5 секунд. На экране появится код входа.</p>
-<label>Код с экрана<input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code"></label>
-<button>Открыть</button></form>
+<h1><span data-en="Sign in to your station">Вход на станцию</span></h1>
+<p><span data-en="Hold the right button for 5 seconds to see the access code.">Удерживайте вторую кнопку 5 секунд. На экране появится код входа.</span></p>
+<label><span data-en="Code on the display">Код с экрана</span><input id="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required autocomplete="one-time-code"></label>
+<button><span data-en="Sign in">Открыть</span></button></form>
 <form id="editor" hidden>
+<label class="locale"><span data-en="Language">Язык</span>
+<select id="language"><option lang="en" value="en">English</option><option lang="ru" value="ru">Русский</option></select></label>
 <h1 id="current"></h1>
 <p id="point"></p>
 <p id="outside" hidden></p>
-<div class="stats"><div><small>CO₂, ppm</small><span id="ppm"></span></div><div><small>Температура</small><span id="temp"></span></div><div><small>Влажность</small><span id="rh"></span></div></div>
+<div class="stats"><div><small>CO₂, ppm</small><span id="ppm"></span></div><div><small><span data-en="Temperature">Температура</span></small><span id="temp"></span></div><div><small><span data-en="Humidity">Влажность</span></small><span id="rh"></span></div></div>
 <small id="fresh"></small>
 <section>
-<h2>Место прогноза</h2>
-<label>Источник
-<select name="mode" id="mode">
-<option value="keep">Оставить текущее место</option>
-<option value="address">Найти по адресу</option>
-<option value="coords">Вставить координаты</option>
+<h2><span data-en="Forecast location">Место прогноза</span></h2>
+<label><span data-en="Source">Источник</span><select name="mode" id="mode">
+<option value="keep" data-en="Keep current location">Оставить текущее место</option>
+<option value="address" data-en="Search by address">Найти по адресу</option>
+<option value="coords" data-en="Enter coordinates">Вставить координаты</option>
 </select></label>
 <div id="lookup" hidden>
-<label>Город, улица или ориентир<input name="address" id="address" placeholder="Гринвич, Лондон" maxlength="80" autocomplete="off"></label>
+<label><span data-en="City, street or landmark">Город, улица или ориентир</span><input name="address" id="address" placeholder="Гринвич, Лондон" maxlength="80" autocomplete="off"></label>
 <small id="hint" role="status"></small>
 <div id="places"></div>
-<small>Адрес обрабатывает Photon. Можно указать ближайшее метро или площадь.</small>
+<small><span data-en="Photon looks up your address. Try a nearby station or square.">Адрес обрабатывает Photon. Можно указать ближайшее метро или площадь.</span></small>
 </div>
-<label id="coords" hidden>Широта, долгота<input name="pair" placeholder="51.4779, 0.0000" maxlength="45"></label>
-<div class="pair"><label>Место в прогнозе<input name="label" maxlength="12" pattern="[а-яА-ЯёЁa-zA-Z0-9. \-]{1,12}" required></label>
-<label>UTC, часы<input name="zone" type="number" step="1" min="-12" max="14" required></label></div>
+<label id="coords" hidden><span data-en="Latitude, longitude">Широта, долгота</span><input name="pair" placeholder="51.4779, 0.0000" maxlength="45"></label>
+<div class="pair"><label><span data-en="Display title">Место в прогнозе</span><input name="label" maxlength="12" pattern="[а-яА-ЯёЁa-zA-Z0-9. \-]{1,12}" required></label>
+<label><span data-en="UTC offset">UTC, часы</span><input name="zone" type="number" step="1" min="-12" max="14" required></label></div>
 </section>
 <section>
-<div class="heading"><h2>Wi-Fi 2,4 ГГц</h2><button class="text" type="button" id="refresh">Обновить</button></div>
+<div class="heading"><h2><span data-en="2.4 GHz Wi-Fi">Wi-Fi 2,4 ГГц</span></h2><button class="text" type="button" id="refresh"><span data-en="Refresh">Обновить</span></button></div>
 <small id="scanState" role="status"></small>
 <div id="networks"></div>
-<div class="heading"><button class="text" id="manual" type="button">Скрытая сеть</button><button class="text" id="keep" type="button" hidden>Оставить сеть</button></div>
-<label id="nameField" hidden>Название сети<input name="ssid" autocomplete="off" maxlength="32"></label>
-<label id="password" hidden>Пароль Wi-Fi<input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="От 8 символов"></label>
-<small id="warning" hidden>По локальной сети пароль передаётся по HTTP. В недоверенной сети настройте Wi-Fi через точку ePaper Weather Station на станции.</small>
+<div class="heading"><button class="text" id="manual" type="button"><span data-en="Hidden network">Скрытая сеть</span></button><button class="text" id="keep" type="button" hidden><span data-en="Keep network">Оставить сеть</span></button></div>
+<label id="nameField" hidden><span data-en="Network name">Название сети</span><input name="ssid" autocomplete="off" maxlength="32"></label>
+<label id="password" hidden><span data-en="Wi-Fi password">Пароль Wi-Fi</span><input name="pass" type="password" minlength="8" maxlength="63" autocomplete="new-password" placeholder="От 8 символов"></label>
+<small id="warning" hidden><span data-en="Local Wi-Fi passwords are sent over HTTP. On an untrusted network, use the ePaper Weather Station setup network.">По локальной сети пароль передаётся по HTTP. В недоверенной сети настройте Wi-Fi через точку ePaper Weather Station на станции.</span></small>
 </section>
-<button id="save">Сохранить</button>
-<small>Координаты для прогноза передаются в MET Norway.</small>
+<button id="save"><span data-en="Save">Сохранить</span></button>
+<small><span data-en="Forecast coordinates are sent to MET Norway.">Координаты для прогноза передаются в MET Norway.</span></small>
 </form>
 <p id="message" role="alert"></p>
-<section id="success" hidden><h2>Настройки сохранены</h2><p id="after"></p><button id="back" class="text">Вернуться к станции</button></section>
-<footer>Погода · <a href="https://www.met.no/">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>Поиск · Photon, <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
+<section id="success" hidden><h2><span data-en="Settings saved">Настройки сохранены</span></h2><p id="after"></p><button id="back" class="text"><span data-en="Back to station">Вернуться к станции</span></button></section>
+<footer><span data-en="Weather · ">Погода · </span><a href="https://www.met.no/">MET Norway</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br><span data-en="Search · Photon, ">Поиск · Photon, </span><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
 </main>
 <script>
 const $=id=>document.getElementById(id),form=$('editor'),f=form.elements;
+let lang='ru';
+const tr=(ru,en)=>lang==='en'?en:ru;
+function setLanguage(code){
+ lang=code;
+ document.documentElement.lang=lang;
+ $('language').value=lang;
+ for(const el of document.querySelectorAll('[data-en]')){
+  if(!el.dataset.ru)el.dataset.ru=el.textContent;
+  el.textContent=tr(el.dataset.ru,el.dataset.en);
+ }
+ f.address.placeholder=tr('Гринвич, Лондон','Greenwich, London');
+ f.pass.placeholder=tr('От 8 символов','At least 8 characters');
+}
+$('language').onchange=async e=>{
+ const select=e.target;
+ select.disabled=true;
+ try{
+  const result=await call('language',{language:select.value});
+  setLanguage(result.language);
+  $('message').textContent='';
+  const previous=info.label;
+  await status(false);
+  if(f.label.value===previous)f.label.value=info.label;
+  if(f.mode.value==='address'){
+   if(selected)$('hint').textContent=tr('Выбрано: ','Selected: ')+selected;
+   else search();
+  }
+  if(!$('refresh').disabled)scan();
+ }catch(err){select.value=lang;error(err)}
+ finally{select.disabled=false}
+};
 let token='',info={},selected='',timer,serial=0,live=false,changing=false;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function call(route,params={}){
  const res=await fetch('/'+route,{method:'POST',body:new URLSearchParams({...params,token}),cache:'no-store'});
- if(res.status===403){token='';form.hidden=true;$('login').hidden=false;throw Error('Проверьте код на экране станции.')}
+ if(res.status===403){token='';form.hidden=true;$('login').hidden=false;throw Error(tr('Проверьте код на экране станции.','Check the access code on the display.'))}
  if(!res.ok)throw Error(await res.text());
  return res.status===202 ? null : res.json();
 }
-function error(e){$('message').textContent=e instanceof TypeError?'Нет связи со станцией. Проверьте сеть и повторите.':e.message}
+function error(e){$('message').textContent=e instanceof TypeError?tr('Нет связи со станцией. Проверьте сеть и повторите.','Cannot reach the station. Check the network and try again.'):e.message}
 function choice(title,detail,action){
  const button=document.createElement('button');
  button.type='button';button.className='option';
@@ -118,23 +152,23 @@ $('manual').onclick=()=>wifi('',true);
 $('keep').onclick=()=>wifi('',false);
 async function scan(){
  $('refresh').disabled=true;
- $('scanState').textContent='Ищем сети рядом со станцией…';
+ $('scanState').textContent=tr('Ищем сети рядом со станцией…','Scanning for nearby networks…');
  try{
   let list=await call('scan',{start:1});
   for(let n=0;!list && n<18;n++){await pause(600);list=await call('scan')}
-  if(!list)throw Error('Время поиска истекло.');
+  if(!list)throw Error(tr('Время поиска истекло.','Scan timed out.'));
   const seen=new Set();
   $('networks').replaceChildren();
   for(const entry of list.sort((a,b)=>b.rssi-a.rssi)){
    if(!entry.name || seen.has(entry.name))continue;
    seen.add(entry.name);
    const current=info.online && entry.name===info.ssid;
-   const b=choice(entry.name,current?'Подключено':entry.rssi+' dBm',()=>wifi(entry.name,false));
+   const b=choice(entry.name,current?tr('Подключено','Connected'):entry.rssi+' dBm',()=>wifi(entry.name,false));
    b.setAttribute('aria-pressed',String(changing ? entry.name===f.ssid.value : current));
    $('networks').append(b);
   }
-  $('scanState').textContent=seen.size ? 'Выберите сеть из списка или введите её имя вручную.' : 'Сети не найдены. Можно ввести имя вручную.';
- }catch(e){$('scanState').textContent='Поиск недоступен. Повторите или выберите «Скрытая сеть».'}
+  $('scanState').textContent=seen.size ? tr('Выберите сеть из списка или введите её имя вручную.','Choose a network or enter its name manually.') : tr('Сети не найдены. Можно ввести имя вручную.','No networks found. Enter the name manually.');
+ }catch(e){$('scanState').textContent=tr('Поиск недоступен. Повторите или выберите «Скрытая сеть».','Scan unavailable. Try again or choose Hidden network.')}
  finally{$('refresh').disabled=false}
 }
 $('refresh').onclick=scan;
@@ -151,8 +185,8 @@ function search(){
  const seq=++serial,q=f.address.value.trim();
  selected='';$('places').replaceChildren();
  if(f.mode.value!=='address')return;
- if(!live){$('hint').textContent='Без интернета поиск выполнится после подключения. Будет выбрано первое совпадение.';return}
- $('hint').textContent=q.length<3?'Введите минимум три символа.':'Ищем…';
+ if(!live){$('hint').textContent=tr('Без интернета поиск выполнится после подключения. Будет выбрано первое совпадение.','The station will look up the address when online and use the first match.');return}
+ $('hint').textContent=q.length<3?tr('Введите минимум три символа.','Enter at least three characters.'):tr('Ищем…','Searching…');
  if(q.length<3)return;
  timer=setTimeout(async()=>{
   try{
@@ -163,35 +197,35 @@ function search(){
     list=await call('search',{q});
    }
    if(seq!==serial)return;
-   if(!list)throw Error('Поиск не завершён.');
-   $('hint').textContent=list.length?'Выберите точку прогноза.':'Ничего не найдено. Добавьте город.';
+   if(!list)throw Error(tr('Поиск не завершён.','Search timed out.'));
+   $('hint').textContent=list.length?tr('Выберите точку прогноза.','Select a forecast location.'):tr('Ничего не найдено. Добавьте город.','No matches. Try adding a city.');
    for(const p of list){
     const pair=p.lat+', '+p.lon;
     $('places').append(choice(p.title,pair,b=>{
      selected=pair;
      for(const el of $('places').children)el.setAttribute('aria-pressed',String(el===b));
-     $('hint').textContent='Выбрано: '+p.title;
+     $('hint').textContent=tr('Выбрано: ','Selected: ')+p.title;
      const label=p.title.split(',')[0].replace(/[^а-яА-ЯёЁa-zA-Z0-9. -]/g,'').trim().slice(0,12);
      if(label)f.label.value=label;
      $('message').textContent='';
     }));
    }
-  }catch(e){if(seq===serial)$('hint').textContent='Поиск недоступен. Повторите или вставьте координаты.'}
+  }catch(e){if(seq===serial)$('hint').textContent=tr('Поиск недоступен. Повторите или вставьте координаты.','Search unavailable. Try again or enter coordinates.')}
  },850);
 }
 f.mode.onchange=mode;f.address.oninput=search;
 async function status(initial){
  const s=await call('status');
  info=s;
- $('connection').textContent=s.online?s.ssid:'Точка настройки';
+ $('connection').textContent=s.online?s.ssid:tr('Точка настройки','Setup network');
  $('current').textContent=s.label;
- $('point').textContent=s.point+' · '+(s.forecast?'Прогноз получен':'Ждём прогноз');
+ $('point').textContent=s.point+' · '+(s.forecast?tr('Прогноз получен','Forecast received'):tr('Ждём прогноз','Waiting for forecast'));
  $('outside').hidden=!s.forecast;
- if(s.forecast)$('outside').textContent='На улице '+s.outside.toFixed(1)+' °C · Ветер '+s.wind.toFixed(1)+' м/с';
+ if(s.forecast)$('outside').textContent=tr('На улице ','Outside ')+s.outside.toFixed(1)+tr(' °C · Ветер ',' °C · Wind ')+s.wind.toFixed(1)+tr(' м/с',' m/s');
  $('ppm').textContent=s.ppm||'—';
  $('temp').textContent=s.temp==null?'—':s.temp.toFixed(1)+'°';
  $('rh').textContent=s.rh==null?'—':Math.round(s.rh)+'%';
- $('fresh').textContent='Данные станции · '+new Date().toLocaleTimeString('ru-RU');
+ $('fresh').textContent=tr('Данные станции · ','Station readings · ')+new Date().toLocaleTimeString(tr('ru-RU','en-GB'));
  if(initial){f.zone.value=s.zone;f.label.value=s.label;wifi('',false);mode()}
  if(!initial && !live && s.ready && f.mode.value==='address')mode();
 }
@@ -206,28 +240,36 @@ async function login(pin){
 $('login').onsubmit=e=>{e.preventDefault();login($('pin').value)};
 form.onsubmit=async e=>{
  e.preventDefault();
- if(!changing && !info.hasWifi)return error(Error('Сначала выберите сеть Wi-Fi.'));
+ if(!changing && !info.hasWifi)return error(Error(tr('Сначала выберите сеть Wi-Fi.','Choose a Wi-Fi network first.')));
  const args=Object.fromEntries(new FormData(form));
  if(args.mode==='address' && live){
-  if(!selected)return error(Error('Выберите место из списка или вставьте координаты.'));
+  if(!selected)return error(Error(tr('Выберите место из списка или вставьте координаты.','Select a result or enter coordinates.')));
   args.mode='coords';args.pair=selected;delete args.address;
  }
  $('save').disabled=true;
  try{
   await call('save',args);
   $('message').textContent='';form.hidden=true;$('success').hidden=false;
-  $('after').textContent=changing?'Подключите телефон к выбранной сети. Новый адрес доступен по QR-коду на экране.':'Точка прогноза сохранена. Данные обновятся после связи с MET Norway.';
+  $('after').textContent=changing?tr('Подключите телефон к выбранной сети. Новый адрес доступен по QR-коду на экране.','Connect your phone to the selected network. Use the QR code on the display for the new address.'):tr('Точка прогноза сохранена. Данные обновятся после связи с MET Norway.','Forecast location saved. Data will refresh when MET Norway responds.');
   f.pass.value='';window.scrollTo(0,0);
  }catch(e){error(e)}
  finally{$('save').disabled=false}
 };
 $('back').onclick=()=>location.reload();
 setInterval(async()=>{if(!form.hidden && !document.hidden && !$('save').disabled){
- try{await status(false)}catch{$('fresh').textContent='Связь потеряна · показаны последние данные'}
+ try{await status(false)}catch{$('fresh').textContent=tr('Связь потеряна · показаны последние данные','Connection lost · showing last readings')}
 }},10000);
 const pin=location.hash.slice(1);
 if(pin)history.replaceState(null,'',location.pathname);
 else try{token=sessionStorage.getItem('epaper-weather-station')||''}catch{}
-login(pin);
+async function start(){
+ try{
+  const response=await fetch('/language',{cache:'no-store'});
+  setLanguage((await response.json()).language);
+ }catch{setLanguage(navigator.language.startsWith('ru')?'ru':'en')}
+ document.querySelector("main").hidden=false;
+ login(pin);
+}
+start();
 </script>
 </html>
