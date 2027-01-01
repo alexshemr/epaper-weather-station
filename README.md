@@ -32,7 +32,9 @@ DHT22 pins from left to right with the grille facing you and pins down: VCC, DAT
 
 ## Print and assemble
 
-Print [the body](enclosure/B_body.3mf) and [the controls](enclosure/Controls.3mf) once each. PLA, 0.4 mm nozzle, 0.2 mm layers, 3 walls, 15% infill, no supports. [Individual STL files](enclosure/stl) · [Exploded view](enclosure/Exploded.glb)
+Open [epaper-weather-station.3mf](enclosure/epaper-weather-station.3mf) **as a project** in Bambu Studio. All eight parts fit on one plate. Keep the saved supports for the button bar (`05_keybar`).
+
+[Assembled view](enclosure/assembled.stl) · [Exploded view](enclosure/exploded.stl) · [Individual parts](enclosure/stl)
 
 1. Secure the power socket with clamp 08 in base 03. Mount the ESP32-S3 components down, USB-C facing back.
 2. Fit the display into frame 01 with the ribbon at the top and the cable at the bottom. Test the screen before gluing back 02 to the frame edges.
@@ -63,9 +65,16 @@ pio device monitor -b 115200
 
 </details>
 
-## Wi-Fi setup
+## Wi-Fi settings and controls
 
 Join **ePaper Weather Station** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
+
+**Open the web panel at any time.** Connect your phone to the same Wi-Fi network as the station. Hold the right button for 5 seconds. Scan the QR code or open the displayed IP address in a browser and enter the 8-digit code.
+
+- **Change the display title only.** Select “Оставить текущее место” (keep current location) and edit “Место в прогнозе” (display title, up to 12 characters).
+- **Change the forecast location.** Under “Источник” (source), search by address or enter coordinates. Check the title and UTC offset.
+
+Tap **Сохранить** (Save). Your Wi-Fi settings stay unchanged.
 
 | Action | Result |
 |---|---|

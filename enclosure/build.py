@@ -18,8 +18,6 @@ KEY=5.0  # switch body rear to stem tip
 USB_W,USB_H,USB_D=9.0,3.3,6.5
 PCB_W,PCB_H=91.8,89.8
 M=md.Manifold
-WHITE=[232,236,240,255]
-DARK=[70,85,93,255]
 def box(x,y,z,X,Y,Z):
     assert X>x and Y>y and Z>z
     return M.cube((X-x,Y-y,Z-z)).translate((x,y,z))
@@ -53,12 +51,10 @@ def floor(part):
     return part.translate([-p for p in part.bounding_box()[:3]])
 parts={}
 printable={}
-colors={}
-def add(name,solid,turn=(0,0,0),color=WHITE,angled=False):
+def add(name,solid,turn=(0,0,0),angled=False):
     real=tilt(solid) if angled else solid
     assert real.status()==md.Error.NoError and len(real.decompose())==1,name
     parts[name]=real
-    colors[name]=color
     printable[name]=floor(solid.rotate(turn))
 
 # Front print bed faces the desk user. All panel mounting features use the same local datum.
@@ -262,62 +258,17 @@ for name,p in printable.items():
     assert m.is_volume and len(m.split(only_watertight=False))==1,name
     m.export(STL/(name+'.stl'))
     print(name,m.extents.round(2))
-scene=tm.Scene()
-for name,solid in parts.items():
-    m=mesh(solid)
-    m.visual.face_colors=colors[name]
-    scene.add_geometry(m,geom_name=name)
-scene.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
-scene.apply_scale(.001)
-scene.export(OUT/'epaper-weather-station.glb')
-
-# Portable 3MF using only the core specification, no printer-specific G-code.
-import zipfile
-import xml.etree.ElementTree as ET
-def plate(name,layout):
-    doc=ET.Element('model',unit='millimeter',xmlns='http://schemas.microsoft.com/3dmanufacturing/core/2015/02')
-    resources=ET.SubElement(doc,'resources')
-    build=ET.SubElement(doc,'build')
-    bounds=[]
-    for idx,x,y in layout:
-        key=list(printable)[idx-1]
-        m=mesh(printable[key])
-        w,h,_=m.extents
-        assert x+w<=249 and y+h<=249
-        for a,b,c,d in bounds:
-            assert x>=c+5 or y>=d+5 or x+w+5<=a or y+h+5<=b
-        bounds.append((x,y,x+w,y+h))
-        obj=ET.SubElement(resources,'object',id=str(idx),name=key,type='model')
-        geo=ET.SubElement(obj,'mesh')
-        verts=ET.SubElement(geo,'vertices')
-        for v in m.vertices:
-            ET.SubElement(verts,'vertex',**dict(zip('xyz',map(lambda z:'%.6f'%z,v))))
-        tris=ET.SubElement(geo,'triangles')
-        for f in m.faces:
-            ET.SubElement(tris,'triangle',**dict(zip(('v1','v2','v3'),map(str,f))))
-        ET.SubElement(build,'item',objectid=str(idx),transform=f'1 0 0 0 1 0 0 0 1 {x} {y} 0')
-    with zipfile.ZipFile(OUT/(name+'.3mf'),'w',zipfile.ZIP_DEFLATED) as z:
-        z.writestr('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
-        z.writestr('_rels/.rels','<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
-        z.writestr('3D/3dmodel.model',ET.tostring(doc,encoding='utf-8',xml_declaration=True))
-
-plate('Controls',[(5,125,150),(6,125,175),(7,149,175),(8,173,175)])
-plate('B_body',[(1,20,30),(2,134,30),(3,20,153),(4,134,153)])
-
-# Inspection only. Solid component envelopes are intentionally not on either plate.
-exploded=tm.Scene()
+# GitHub previews in millimetres. Keep part order for check.py.
+# The separate Bambu Studio project contains per-object slicer settings.
+tm.util.concatenate([mesh(s) for s in parts.values()]).export(OUT/'assembled.stl')
+exploded=[]
 offsets=[(0,-29,0),(0,15,12),(0,0,0),(0,0,-36),(0,-5,-9),
          (0,-21,-7),(0,-21,-7),(0,15,0),(0,8,0)]
 for i,(key,obj) in enumerate({**parts,**components}.items()):
     if i<len(parts):
         offset=offsets[i]
-        color=WHITE if i not in (4,7,8) else [142,170,184,255]
     else:
         offset={'WeAct':(0,-9,4),'ESP':(0,0,0),'Power':(0,15,0)}.get(key,(0,-5,-9) if key.startswith('Switch') else (0,0,-36))
-        color={'WeAct':[175,192,185,255],'SCD40':[148,110,183,255],'DC':[51,143,118,255],'DHT':[111,174,208,255]}.get(key,DARK)
     model=mesh(obj.translate(offset))
-    model.visual.face_colors=color
-    exploded.add_geometry(model,geom_name=key)
-exploded.apply_transform(tm.transformations.rotation_matrix(-np.pi/2,[1,0,0]))
-exploded.apply_scale(.001)
-exploded.export(OUT/'Exploded.glb')
+    exploded.append(model)
+tm.util.concatenate(exploded).export(OUT/'exploded.stl')
