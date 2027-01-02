@@ -177,18 +177,26 @@ inline int metric(Sample s,int i){
 inline void graphs(Canvas& c,const View& v){
     Text tr{v.language};
     header(c,v,tr("ИСТОРИЯ  /  КОМНАТА","ROOM HISTORY"));
-    int hours=v.nav.index==0?3:v.nav.index==1?12:24;
-    c.text(10,33,f14,L,true,tr("Последние %d ч","Last %d h"),hours);
-    c.text(390,33,f14,R,true,tr("Сейчас","Now"));
-    int divisions=hours==3 ? 3 : 4;
+    int span=v.nav.index==0?180:v.nav.index==1?720:1440;
+    if(v.nav.index==0 && v.history.count<=60)
+        span=v.history.count<=15?15:v.history.count<=30?30:60;
+    if(span<60)c.text(10,33,f14,L,true,tr("Последние %d мин","Last %d min"),span);
+    else if(span==60)c.text(10,33,f14,L,true,tr("Последний час","Last hour"));
+    else c.text(10,33,f14,L,true,tr("Последние %d ч","Last %d h"),span/60);
+    c.text(390,33,f14,R,true,"%s",tr("Сейчас","Now"));
+    int divisions=span<=180?3:4;
     for(int tick=0;tick<=divisions;tick++){
         int x=145+tick*243/divisions;
-        int back=hours-tick*hours/divisions;
+        int back=span-tick*span/divisions;
         for(int y=58;y<248;y+=4)c.pixel(x,y);
         int anchor=tick==divisions ? 394 : x;
         auto align=tick==divisions ? R : C;
-        if(v.now)c.text(anchor,255,f12,align,true,"%02d:%02d",localHour(v.now/3600-back,v.offset),int(v.now/60)%60);
-        else if(back)c.text(anchor,255,f12,align,true,tr("-%dч","-%dh"),back);
+        if(v.now){
+            auto time=v.now-back*60;
+            c.text(anchor,255,f12,align,true,"%02d:%02d",localHour(time/3600,v.offset),int(time/60)%60);
+        }
+        else if(back && back%60)c.text(anchor,255,f12,align,true,tr("-%dм","-%dm"),back);
+        else if(back)c.text(anchor,255,f12,align,true,tr("-%dч","-%dh"),back/60);
         else c.text(anchor,255,f12,align,true,tr("сейчас","now"));
     }
     for(int i=0;i<3;i++){
@@ -197,7 +205,7 @@ inline void graphs(Canvas& c,const View& v){
         c.text(10,top+7,f14,L,true,"%s",i==0?"CO₂ ppm":i==1?tr("Темп. °C","Temp. °C"):tr("Влаж. %","RH %"));
         int cur=metric(v.air,i);
         if(cur!=missing)c.text(10,top+29,f19,L,true,i?"%.1f":"%.0f",cur/(i?10.:1.));
-        int lo=100000,hi=-100000,span=hours*60;
+        int lo=100000,hi=-100000;
         for(int j=0;j<span;j++){
             int m=metric(v.history.ago(j),i);
             if(m==missing)continue;

@@ -22,15 +22,16 @@ struct Sample {
     int16_t temp=missing, rh=missing; // tenths
 };
 struct History {
-    Sample data[1440];
+    static constexpr int capacity=1440;
+    Sample data[capacity];
     int count=0, next=0;
     void push(Sample v) {
         data[next]=v;
-        next=(next+1)%1440;
-        if(count<1440) ++count;
+        next=(next+1)%capacity;
+        if(count<capacity) ++count;
     }
     Sample ago(int offset) const {
-        return offset>=0 && offset<count ? data[(next+1439-offset)%1440] : Sample{};
+        return offset>=0 && offset<count ? data[(next+capacity-1-offset)%capacity] : Sample{};
     }
 };
 enum Co2State { NoReading, NormalAir, Ventilate, Urgent };

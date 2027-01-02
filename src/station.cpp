@@ -8,6 +8,7 @@
 #include "button.h"
 #include "epd_result.h"
 #include "station_ui.h"
+#include "history_store.h"
 
 namespace {
 constexpr int busy=6;
@@ -16,6 +17,7 @@ GxEPD2_BW<Panel,Panel::HEIGHT> epd(Panel(10,13,5,busy));
 SensirionI2cScd4x scd;
 DHT dht(7,DHT22);
 View view;
+HistoryStore historyStore;
 Canvas pending, shown;
 SemaphoreHandle_t screenLock;
 TaskHandle_t displayHandle;
@@ -280,10 +282,25 @@ void loop(){
         view.air=next;
         xQueueOverwrite(roomUpdates,&next);
     }
-    if((!logged && now>=10000) || now-logged>=60000){
+    static int historyMinute=0;
+    int minute=int(view.now/60);
+    bool tick=minute && historyMinute && minute!=historyMinute;
+    if(tick && minute>historyMinute){
+        int gap=minute-historyMinute;
+        for(int i=1;i<gap && i<History::capacity;++i)view.history.push(Sample{});
+    }
+    if((!logged && now>=10000) || tick || (!minute && now-logged>=60000)){
         logged=now;
         view.history.push(view.air);
         dirty=true;
+    }
+    if(minute && logged){
+        if(!historyMinute){
+            historyStore.begin(view.history,minute);
+            dirty=true;
+        }
+        historyMinute=minute;
+        if(tick || cmd=='h')historyStore.save(view.history,minute,cmd=='h');
     }
     if(first || dirty || cmd=='f' || now-drawn>=15000){
         draw(languageChanged || cmd=='f');

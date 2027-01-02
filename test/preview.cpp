@@ -40,6 +40,11 @@ void screens(Language language){
     }
     v.nav.tap(1);
     save("empty",v);
+    for(int i=0;i<8;i++)v.history.push({600+i*5,int16_t(220+i),int16_t(450-i)});
+    save("short",v);
+    for(int i=0;i<10;i++)v.history.push({});
+    for(int i=0;i<5;i++)v.history.push({620+i,int16_t(235-i),int16_t(440+i)});
+    save("gap",v);
     for(int i=0;i<1440;i++) v.history.push({int(810+290*sin(i*.043)+120*sin(i*.15)),int16_t(230+13*cos(i*.049)),int16_t(420+23*sin(i*.06))});
     save("graphs",v);
     v.nav.index=1; save("halfday",v);

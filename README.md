@@ -65,6 +65,12 @@ pio device monitor -b 115200
 
 </details>
 
+## Room history
+
+One sample per minute, up to 24 hours. The first graph starts at 15 minutes and expands to 3 hours. The other views cover 12 and 24 hours.
+
+After time sync, the station saves a snapshot every 15 minutes in a dedicated 512 KiB LittleFS partition named `history`. Use **Upload** over USB for the first upgrade to install the new partition table. A restart restores the newest valid copy and leaves gaps for missing minutes. The latest unsaved interval is lost on power failure. Before the first time sync after boot, new samples are held in RAM only. Do not erase flash or upload a filesystem image if you want to keep history.
+
 ## Wi-Fi settings and controls
 
 If no network is configured, join **ePaper Weather Station** using the password on the display. Open [192.168.4.1](http://192.168.4.1/), select your 2.4 GHz Wi-Fi, set the location and UTC offset, then save.
